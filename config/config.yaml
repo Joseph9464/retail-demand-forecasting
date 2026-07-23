@@ -1,0 +1,28 @@
+# Configuration centrale du projet — évite les magic numbers dispersés dans les notebooks
+
+seed: 42
+
+horizon: 16  # jours — horizon réel du test Kaggle Store Sales (2017-08-16 -> 2017-08-31)
+
+paths:
+  raw: data/raw
+  interim: data/interim
+  processed: data/processed
+  reports: reports
+  models: models
+
+kaggle:
+  competition: store-sales-time-series-forecasting
+
+columns:
+  date: date
+  target: sales
+  store: store_nbr
+  family: family
+
+# Fenêtres de test pour la validation "rolling origin" (jamais de CV aléatoire).
+# Chaque origine = dernier jour d'entraînement ; la fenêtre de test suit sur `horizon` jours.
+rolling_origins:
+  n_windows: 3
+  step_days: 16
+  last_origin: "2017-08-15"  # dernier jour disponible dans train.csv

@@ -1,0 +1,128 @@
+# Prévision de demande retail — Store Sales (Corporación Favorita)
+
+Projet portfolio ACSYON : construire un système de prévision des ventes plus fiable
+que la baseline actuelle (moyenne mobile 4 semaines) et chiffrer le gain économique.
+
+**Statut : projet complet (Phases 0 à 5).**
+
+## Adaptation du brief (M5 -> Store Sales)
+
+Le brief original de ce projet est calqué sur la compétition M5 (Walmart). Il a été
+adapté ici au dataset **Store Sales - Time Series Forecasting** (Favorita, Équateur),
+plus léger pour démarrer :
+
+| Aspect | Brief générique (M5) | Adapté à Store Sales |
+|---|---|---|
+| Horizon | 28 jours | 16 jours (horizon réel du test Kaggle) |
+| Granularité | store x item x jour | store_nbr x family x jour (54 magasins x 33 familles = 1782 séries) |
+| Métrique compétition | WRMSSE | RMSLE |
+| Features additionnelles | promo, prix, calendrier | + prix du pétrole (Équateur exportateur), jours fériés avec transferts |
+
+## Structure du projet
+
+- `data/` — brut/interim/processed (gitignoré)
+- `notebooks/` — EDA, baselines, feature engineering, LightGBM, deep learning, simulation business
+- `src/retail_forecast/` — code réutilisable (chargement, features, métriques, baselines, évaluation, simulation de stock)
+- `config/config.yaml` — horizon, seed, chemins, dates de split
+- `reports/` — figures EDA et tableaux comparatifs (`model_comparison.csv`, `business_simulation.csv`)
+- `models/lightgbm_best.txt` — meilleur modèle LightGBM sauvegardé
+- `tests/` — tests unitaires sur les métriques et la simulation de stock (pytest)
+
+## Setup
+
+```bash
+python -m venv .venv
+.venv\Scripts\activate       # PowerShell : .venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+```
+
+Placer son `kaggle.json` dans `%USERPROFILE%\.kaggle\kaggle.json` (ou le token au nouveau
+format dans `%USERPROFILE%\.kaggle\access_token`), puis :
+
+```bash
+kaggle competitions download -c store-sales-time-series-forecasting -p data/raw
+```
+
+(Nécessite d'avoir accepté les règles de la compétition sur kaggle.com au préalable.)
+
+## Méthode
+
+1. **Cadrage et EDA** (`notebooks/01_eda.ipynb`) — saisonnalités, intermittence, événements
+   exceptionnels (séisme 2016), effet promo/paydays/jours fériés.
+2. **Baselines statistiques** (`notebooks/02_baselines.ipynb`) — naïve saisonnière, moyenne
+   mobile 4 semaines (méthode actuelle), Holt-Winters. Validation rolling-origin (3 fenêtres
+   de test de 16 jours, jamais de CV aléatoire).
+3. **Machine learning** (`notebooks/03_feature_engineering_ml.ipynb`,
+   `notebooks/04_lightgbm_optuna.ipynb`) — features de lag/calendrier sans fuite
+   d'information (décalage >= horizon), LightGBM global, tuning Optuna (30 essais),
+   comparaison Tweedie vs MSE.
+4. **Deep learning probabiliste** (`notebooks/05_deep_learning_probabiliste.ipynb`) — TFT
+   (`darts`) avec sortie quantile P10/P50/P90 sur un sous-ensemble de 60 séries.
+5. **Simulation business** (`notebooks/06_business_simulation.ipynb`) — politique de
+   commande pilotée par les prévisions vs méthode actuelle, gain économique chiffré et
+   analyse de sensibilité.
+
+## Résultats
+
+**RMSLE moyen sur les 3 fenêtres de test rolling-origin (16 jours), par granularité :**
+
+| Granularité | Modèle | RMSLE moyen | Biais moyen |
+|---|---|---|---|
+| Agrégat total (1 série) | **Holt-Winters** | **0.094** | -19 941 |
+| Agrégat total | Naïve saisonnière | 0.103 | -26 788 |
+| Agrégat total | Moyenne mobile (actuel) | 0.168 | +1 905 |
+| Échantillon 200 séries | **LightGBM Tweedie** | **0.404** | +1.2 |
+| Échantillon 200 séries | Holt-Winters | 0.443 | -12.9 |
+| Échantillon 200 séries | Moyenne mobile (actuel) | 0.471 | +1.1 |
+| Échantillon 200 séries | Naïve saisonnière | 0.545 | -17.9 |
+| Population complète (1782 séries) | **LightGBM Tweedie** | **0.402** | -1.9 |
+| Population complète | LightGBM MSE | 0.537 | -2.2 |
+| Sous-ensemble 60 séries (fenêtre unique) | **TFT (P50)** | **0.467** | +21.9 |
+| Sous-ensemble 60 séries (fenêtre unique) | Holt-Winters | 0.484 | +12.6 |
+
+**Enseignements clés :**
+- **L'effet promo domine tout le reste** (ventes x7.2 en moyenne avec promo) — feature la
+  plus déterminante, bien avant le calendrier ou le prix du pétrole.
+- **Le choix de la fonction de perte compte plus que le passage au ML lui-même** :
+  LightGBM avec objectif MSE classique (RMSLE 0.537-0.554) est **moins bon que
+  Holt-Winters** (0.443) sur ce dataset à forte intermittence (25% des séries ont >50% de
+  jours à zéro vente). Avec Tweedie, LightGBM devient le meilleur modèle (0.402-0.404).
+- **Le TFT bat de justesse Holt-Winters une fois correctement normalisé** (0.467 vs 0.484)
+  et produit des quantiles bien calibrés (84.6% de couverture empirique pour un intervalle
+  P10-P90 visant 80%) — mais reste derrière LightGBM Tweedie pour la prévision ponctuelle.
+  Une normalisation par série (`darts.dataprocessing.transformers.Scaler`) s'est révélée
+  indispensable : sans elle, le RMSLE explosait à 1.21 (biais de -446).
+
+**Gain business (simulation sur la population complète, 1782 séries, fenêtre de 16 jours) :**
+
+| Politique | Coût total | Taux de rupture |
+|---|---|---|
+| Moyenne mobile 4 semaines (actuel) | 5 365 108 | 38.2% |
+| **LightGBM Tweedie + marge de sécurité P90** | **4 102 225** | **9.6%** |
+
+**Gain : -23.5% de coût total**, pour une hypothèse de coût rupture = 3x coût surstock.
+Ce gain **dépend fortement du ratio de coût réel** : positif au-delà d'un ratio d'environ
+1.8x (jusqu'à +60% pour un ratio de 10x), mais **négatif en dessous** (le modèle sur-ordonne
+pour réduire les ruptures, ce qui coûte plus cher si le surstock n'est pas nettement moins
+coûteux qu'une rupture). Voir `reports/business_simulation_sensitivity.csv`.
+
+## Limites
+
+1. **Adaptation "P90" en Phase 5 approximée**, pas une vraie prévision probabiliste à
+   l'échelle complète : quantile empirique des résidus LightGBM par famille sur une seule
+   fenêtre de validation, faute d'un modèle de quantiles ou d'un TFT entraîné sur les 1782
+   séries (limité à 60 en Phase 4 pour des raisons de calcul CPU).
+2. **Une seule fenêtre de décision testée en Phase 5** (pas de moyenne sur plusieurs
+   fenêtres rolling comme en Phases 2-3) — plus sensible au bruit d'une période donnée.
+3. **Coûts de rupture/surstock arbitraires et uniformes** par unité, alors qu'ils varient
+   probablement par catégorie de produit (périssable vs non) en réalité — à remplacer par
+   de vrais coûts RetailChain avant tout déploiement.
+4. **Tuning Optuna réduit** à 30 essais (vs 50-100 suggérés) et restreint à ~2 ans
+   d'historique pour la fenêtre de validation, par contrainte de calcul CPU local.
+5. **Corrélation prix du pétrole/ventes (-0.63) suspectée d'être une corrélation de
+   tendance** plutôt que causale (les deux séries évoluent en sens opposé sur toute la
+   période 2013-2017) — gardée comme feature mais sans surestimer son pouvoir prédictif.
+6. **RMSLE agrégé masque l'hétérogénéité** entre familles (certaines très volumineuses,
+   d'autres très intermittentes) — une analyse par famille affinerait les conclusions.
+7. **Pas de test A/B réel** — tous les gains chiffrés sont des simulations rétrospectives
+   (backtest), pas des mesures d'impact en production.
