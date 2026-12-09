@@ -11,6 +11,29 @@ This extension adds a reproducible UCI Online Retail experiment and a capacity-c
 - Eighteen planned backtests across three policies, two supplier capacity regimes and three lost-sale penalties.
 - Lightweight interactive Streamlit dashboard, with Python 3.12 and 3.14 dependency constraints.
 
+## Live demonstration and measured results
+
+[Open the Streamlit demonstration](https://joseph-supplychain-ai.streamlit.app/). The dashboard uses published evaluation metrics and an illustrative interactive replenishment planner, without training at startup.
+
+[CI run 48336529207](https://github.com/Joseph9464/retail-demand-forecasting/actions/runs/48336529207) completed successfully, including nine targeted tests, public UCI dataset acquisition, eighteen inventory backtests and dashboard smoke tests. The archive contained 541,909 source transactions; the daily panel contains 6,714 observations across 18 market/SKU series.
+
+The chronological validation selected the moving average, not the Poisson gradient boosting model. On the 63 seven-day holdout origins, moving-average MAE was 41.65 versus 50.02 for seasonal naive. The Poisson gradient boosting predictions were numerically extreme (test MAE approximately 116 million); this model is unsuitable for decision-making and was not used by the inventory controllers. The empirical P10–P90 interval coverage was only 68.14% (nominal 80%). A revised model must address outliers and numerical instability using development data; subsequent comparisons on this observed holdout are exploratory.
+
+At lost-sale penalty 3, the rolling backtests yielded:
+
+| Supplier regime | Policy | Hypothetical cost | Fill rate |
+| --- | --- | ---: | ---: |
+| Normal | Moving average | 81,742.53 | 61.82% |
+| Normal | Deterministic LP | 88,874.92 | 55.06% |
+| Normal | Stochastic LP | 81,521.00 | 63.56% |
+| Disruption | Moving average | 82,797.99 | 60.70% |
+| Disruption | Deterministic LP | 88,653.04 | 56.76% |
+| Disruption | Stochastic LP | 81,888.90 | 63.42% |
+
+The stochastic policy reduced cost by approximately 0.27% under normal supply and 1.10% under disruption relative to the moving-average stock policy, with fill-rate gains of 1.75 and 2.73 percentage points, respectively. These are descriptive results for one historical purchase sequence, not real-world impact or a guarantee. A shared capacity of 665.5 modeled units/day, extreme purchase spikes and simplified stock rules limit service levels.
+
+[Forecast metrics](demo_supplychain/forecast_metrics.json) · [Inventory metrics](demo_supplychain/inventory_metrics.json) · [Data provenance](demo_supplychain/provenance.json) · [Complete run artifacts](https://github.com/Joseph9464/retail-demand-forecasting/actions/runs/48336529207/artifacts/16299874080) (30-day retention).
+
 ### Reproduce the extension
 
 ```bash
@@ -26,7 +49,7 @@ streamlit run streamlit_supplychain/app.py
 
 For reproducible training, use Python 3.12. The public dashboard does not train models at startup. See [evaluation protocol](docs/supplychain_protocol.md) and [CI workflow](.github/workflows/supplychain-evaluation.yml).
 
-The new benchmark has not yet been verified when this documentation is written. UCI transactions are recorded purchases, not unconstrained demand; warehouses, costs and disruptions are hypothetical. Forecast intervals are empirical, not a coverage guarantee. The original Favorita results are separate legacy artifacts and have not been independently rerun. No claim of production autonomy or business savings is made.
+The new benchmark completed successfully in the linked CI run; the hosted app's latest synchronized version still needs a browser check. UCI transactions are recorded purchases, not unconstrained demand; warehouses, costs and disruptions are hypothetical. Forecast intervals are empirical, not a coverage guarantee. The original Favorita results are separate legacy artifacts and have not been independently rerun. No claim of production autonomy or business savings is made.
 
 ---
 
