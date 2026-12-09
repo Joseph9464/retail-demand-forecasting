@@ -1,0 +1,26 @@
+{
+  "markets": [
+    "United Kingdom",
+    "France",
+    "Germany"
+  ],
+  "skus": [
+    "23166",
+    "84077",
+    "85123A",
+    "85099B",
+    "22197",
+    "15036"
+  ],
+  "rows_used": 496973,
+  "selection_cutoff": "2011-07-31",
+  "source": "https://archive.ics.uci.edu/static/public/352/online+retail.zip",
+  "source_page": "https://archive.ics.uci.edu/dataset/352/online+retail",
+  "license": "CC BY 4.0",
+  "attribution": "Chen, D. (2015). Online Retail [Dataset]. UCI Machine Learning Repository.",
+  "archive_sha256": "f5385cbb54bbebf7196389109c6b0621faab0c304e3702548165e71c84aede8b",
+  "raw_rows": 541909,
+  "panel_rows": 6714,
+  "target": "positive recorded purchase quantities; not latent demand",
+  "network": "three hypothetical fulfillment markets, not observed warehouses"
+}
