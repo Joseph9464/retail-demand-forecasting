@@ -1,3 +1,35 @@
+# Autonomous Supply Chain Optimization
+
+**Probabilistic demand forecasting · scenario-based inventory planning · decision support**
+
+This extension adds a reproducible UCI Online Retail experiment and a capacity-constrained replenishment controller while preserving the original Favorita research below.
+
+- Three hypothetical fulfillment markets and six SKUs selected on training data.
+- Direct seven-day forecasts: seasonal naive, moving average and global Poisson gradient boosting.
+- Chronological model selection, independent calibration of joint residual scenarios and a held-out evaluation.
+- Multi-period scenario LP with shared supplier capacity and scenario-dependent inventory/lost-sales outcomes; rolling implementation executes only the first order.
+- Eighteen planned backtests across three policies, two supplier capacity regimes and three lost-sale penalties.
+- Lightweight interactive Streamlit dashboard, with Python 3.12 and 3.14 dependency constraints.
+
+### Reproduce the extension
+
+```bash
+python -m pip install -r streamlit_supplychain/requirements.txt scikit-learn==1.6.1 openpyxl==3.1.5 pytest==8.3.5
+python -m pytest -q tests/test_supplychain.py
+python -m supplychain.data --output artifacts/uci
+python -m supplychain.forecast --panel artifacts/uci/panel.csv --output artifacts/supplychain
+python -m supplychain.inventory --forecasts artifacts/supplychain/forecast_arrays.npz --output artifacts/supplychain
+mkdir -p demo_supplychain
+cp artifacts/supplychain/{forecast_metrics.json,inventory_metrics.json,daily_forecasts.csv} demo_supplychain/
+streamlit run streamlit_supplychain/app.py
+```
+
+For reproducible training, use Python 3.12. The public dashboard does not train models at startup. See [evaluation protocol](docs/supplychain_protocol.md) and [CI workflow](.github/workflows/supplychain-evaluation.yml).
+
+The new benchmark has not yet been verified when this documentation is written. UCI transactions are recorded purchases, not unconstrained demand; warehouses, costs and disruptions are hypothetical. Forecast intervals are empirical, not a coverage guarantee. The original Favorita results are separate legacy artifacts and have not been independently rerun. No claim of production autonomy or business savings is made.
+
+---
+
 # Prévision de demande retail — Store Sales (Corporación Favorita)
 
 Projet portfolio ACSYON : construire un système de prévision des ventes plus fiable
