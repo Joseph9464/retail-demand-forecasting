@@ -1,0 +1,7 @@
+streamlit>=1.50,<2
+numpy==2.2.6; python_version < "3.14"
+pandas==2.2.3; python_version < "3.14"
+scipy==1.15.3; python_version < "3.14"
+numpy==2.3.5; python_version >= "3.14"
+pandas==2.3.3; python_version >= "3.14"
+scipy==1.16.3; python_version >= "3.14"
