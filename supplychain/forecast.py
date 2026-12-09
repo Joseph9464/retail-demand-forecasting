@@ -41,7 +41,7 @@ def design(history, date, nodes):
             avg=v[-28:].mean()
             x.append([markets[market],skus[sku],h,target.dayofweek,target.month,target.day,
                       v[-1],v[-7],v[-14],v[-28],v[-7:].mean(),avg,v[-28:].std(),same,
-                      np.mean(v[-28:]==0),np.mean(v[-28:][(np.arange(28)-28-h)%7==0])])
+                      np.mean(v[-28:]==0),np.mean(v[-28:][(np.arange(28)-27-h)%7==0])])
             seasonal.append(same); average.append(avg)
     return np.asarray(x),np.asarray(seasonal).reshape(H,-1),np.asarray(average).reshape(H,-1)
 
