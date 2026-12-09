@@ -1,0 +1,53 @@
+name: Supply chain scientific evaluation
+on:
+  push:
+    branches: [portfolio-ai-2027]
+    paths:
+      - 'supplychain/**'
+      - 'tests/test_supplychain.py'
+      - 'streamlit_supplychain/**'
+      - '.github/workflows/supplychain-evaluation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      OMP_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install reproducible CPU dependencies
+        run: python -m pip install -r streamlit_supplychain/requirements.txt scikit-learn==1.6.1 openpyxl==3.1.5 pytest==8.3.5
+      - name: Test causal forecasts, LP and inventory flow
+        run: python -m pytest -q tests/test_supplychain.py
+      - name: Verify dashboard without results
+        run: python -c "from streamlit.testing.v1 import AppTest; app=AppTest.from_file('streamlit_supplychain/app.py').run(timeout=30); assert not app.exception, app.exception"
+      - name: Acquire public UCI transactions
+        run: python -m supplychain.data --output artifacts/uci
+      - name: Fit chronological forecasts and evaluate holdout
+        run: python -m supplychain.forecast --panel artifacts/uci/panel.csv --output artifacts/supplychain
+      - name: Evaluate 18 rolling inventory policies and stress cases
+        run: python -m supplychain.inventory --forecasts artifacts/supplychain/forecast_arrays.npz --output artifacts/supplychain
+      - name: Verify dashboard with measured results
+        run: |
+          mkdir -p demo_supplychain
+          cp artifacts/supplychain/{forecast_metrics.json,inventory_metrics.json,daily_forecasts.csv} demo_supplychain/
+          python -c "from streamlit.testing.v1 import AppTest; app=AppTest.from_file('streamlit_supplychain/app.py').run(timeout=30); assert not app.exception, app.exception"
+      - name: Record environment and provenance
+        run: |
+          cp artifacts/uci/provenance.json artifacts/supplychain/
+          python -m pip freeze > artifacts/supplychain/environment.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: supplychain-evaluation
+          path: artifacts/supplychain/
+          if-no-files-found: warn
+          retention-days: 30
