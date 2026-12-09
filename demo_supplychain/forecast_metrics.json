@@ -1,0 +1,65 @@
+{
+  "selected": "moving_average",
+  "validation": {
+    "seasonal_naive": {
+      "MAE": 32.51521164021164,
+      "RMSE": 132.43935669225445,
+      "WAPE": 1.1637177044252187,
+      "scaled_MAE": 0.9894493566170209,
+      "bias": 0.48478835978835977
+    },
+    "moving_average": {
+      "MAE": 30.357012944066515,
+      "RMSE": 104.49463422332894,
+      "WAPE": 1.086475887267077,
+      "scaled_MAE": 0.7999543794256662,
+      "bias": -0.3499503968253968
+    },
+    "hist_gradient_boosting": {
+      "MAE": 141235422.25919843,
+      "RMSE": 477479806.56063116,
+      "WAPE": 5054808.290767472,
+      "scaled_MAE": 137907343.66611314,
+      "bias": 141235422.12653235
+    }
+  },
+  "test": {
+    "seasonal_naive": {
+      "MAE": 50.02154195011338,
+      "RMSE": 258.0127606458344,
+      "WAPE": 1.0914900986288718,
+      "scaled_MAE": 1.3382666157142145,
+      "bias": -1.572310405643739
+    },
+    "moving_average": {
+      "MAE": 41.65009628189901,
+      "RMSE": 198.57475902820443,
+      "WAPE": 0.9088217980959084,
+      "scaled_MAE": 1.2148080848584863,
+      "bias": -5.526423532375912
+    },
+    "hist_gradient_boosting": {
+      "MAE": 116020989.12220696,
+      "RMSE": 430293563.0338004,
+      "WAPE": 2531624.4946289565,
+      "scaled_MAE": 115553290.724089,
+      "bias": 116020989.04143298
+    }
+  },
+  "probabilistic": {
+    "coverage_80": 0.68140589569161,
+    "mean_width": 46.95862397869202,
+    "pinball_p10": 8.80538080840802,
+    "pinball_p50": 20.06433115574272,
+    "pinball_p90": 20.05459453622719
+  },
+  "train_origins": 209,
+  "validation_origins": 24,
+  "calibration_origins": 23,
+  "test_origins": 63,
+  "test_target_start": "2011-10-01",
+  "test_target_end": "2011-12-08",
+  "nodes": 18,
+  "horizon": 7,
+  "limitations": "Recorded purchases proxy demand; overlapping windows and empirical residual scenarios do not imply exchangeable coverage. Models frozen before holdout."
+}
